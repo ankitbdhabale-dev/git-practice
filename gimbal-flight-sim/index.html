@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#e9eee8"><link rel="icon" type="image/svg+xml" href="/icon.svg"><title>Gimbal Flight Lab · 2-Axis Drone Camera Stabilizer</title></head>
+<body>
+<main id="app">
+ <div id="viewport" aria-label="Interactive 3D flight scene"></div>
+ <div id="fpHud" hidden aria-hidden="true"><svg viewBox="0 0 600 300" preserveAspectRatio="none"><g id="ghost" stroke="#ffd897" stroke-width="1.4" stroke-dasharray="7 5"><path d="M120 150h360"/></g><g id="horizon" stroke="#f6fff3" stroke-width="1.6"><path d="M180 150h86m68 0h86 M287 150h26 M300 126v12m0 24v12"/><circle cx="300" cy="150" r="8" fill="none"/></g></svg><span>FPV · GIMBAL</span></div>
+ <header class="top glass">
+  <div class="brand"><div class="mark"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="20" cy="20" r="10"/><circle cx="20" cy="20" r="3"/><path d="M4 20h7m18 0h7M20 4v7m0 18v7M8 8l6 6m12 12 6 6M32 8l-6 6M14 26l-6 6"/></svg></div><div><div class="eyebrow">Physics studio / Flight lab</div><h1>Gimbal Flight Simulator</h1><p>2-Axis Drone Camera Stabilizer</p></div></div>
+  <div class="top-actions"><span class="status" id="mapStatus"><i></i>Loading terrain</span><button id="settingsToggle" class="button" aria-haspopup="dialog">Map settings</button><button id="labToggle" class="button" aria-expanded="false">Flight lab <span>↗</span></button></div>
+ </header>
+ <section class="toolbar">
+  <div class="location glass">
+   <div class="eyebrow">Flight location</div><div class="place" id="placeName">Bengaluru · Cubbon Park</div>
+   <div class="presetChips" aria-label="Quick locations"><button data-preset="1">City</button><button data-preset="0">Cubbon Park</button><button data-preset="3">Coastal</button></div><div class="locrow"><select id="preset" aria-label="Location preset"><option value="0">Bengaluru · Cubbon Park</option><option value="1">City · Bengaluru CBD</option><option value="2">Park · Nandi Hills</option><option value="3">Coastal · Goa</option></select></div>
+   <form id="searchForm"><input id="query" placeholder="Search a place…" aria-label="Search places" required><button class="button" type="submit" aria-label="Search">⌕</button></form>
+   <div id="searchResults" class="results" hidden></div><p id="searchMsg" class="small" role="status"></p>
+  </div>
+  <div class="cameraBox glass"><div class="eyebrow">Camera view</div><div class="segments" id="cameras"><button data-cam="chase" aria-pressed="true">Chase</button><button data-cam="orbit" aria-pressed="false">Orbit</button><button data-cam="fpv" aria-pressed="false">Stabilized FPV</button></div><div class="viewtools"><p class="small" id="camHint">Drag to orbit · Shift-drag to pan</p><button class="button" id="resetView" title="Reset camera view (R)">Reset view</button></div></div>
+ </section>
+ <aside class="lab glass" id="lab" hidden>
+  <div class="labhead"><div><div class="eyebrow">Presentation tools</div><h2>Flight lab</h2></div><button id="closeLab" class="button" aria-label="Close flight lab">×</button></div>
+  <nav class="segments labtabs" aria-label="Lab sections"><button data-tab="controls" aria-pressed="true">Controls</button><button data-tab="how" aria-pressed="false">How It Works</button><button data-tab="video" aria-pressed="false">Demo Video</button></nav>
+  <section id="controls" class="labpanel">
+   <h3>Stabilization mode</h3><select id="mode"><option value="filter">Complementary Filter ON</option><option value="accel">Noisy Accel</option><option value="gyro">Gyro Drift</option><option value="off">OFF / Rigid Mount</option></select>
+   <p class="small" id="modeInfo">98% gyro + 2% accelerometer at 60 Hz.</p>
+   <label class="check"><input id="sightline" type="checkbox"> Optical sightline</label>
+   <label class="check"><input id="wind" type="checkbox" checked> Wind gusts</label>
+   <label class="check"><input id="buildings" type="checkbox" checked> Approximate OSM buildings</label><p class="small" id="buildingStatus">Waiting for terrain</p>
+   <div class="rule"></div><h3>Keyboard flight</h3>
+   <div class="keygrid"><span>W / S</span><b>Forward / back</b><span>A / D</span><b>Strafe</b><span>↑ / ↓</span><b>Ascend / descend</b><span>Q / E or ← / →</span><b>Yaw</b><span>R / Shift R</span><b>Reset view / home</b></div>
+   <button class="button full" id="home">Reset home</button><button class="button full" id="retry">Reload map tiles</button>
+   <p class="small">Drag each stick and release to center. Orbit mode supports drag and zoom.</p>
+  </section>
+  <section id="how" class="labpanel" hidden>
+   <h3>Closed-loop signal flow</h3><p class="small">Bank the drone to follow the correction cycle. Select a stage to inspect it.</p><div id="flow" class="flow"></div><p class="small" id="flowInfo"></p>
+   <article><h3>01 · Rotation</h3><p>Roll and pitch are perpendicular rotations. The gimbal counters both independently while retaining yaw.</p></article>
+   <article><h3>02 · Gravity reference</h3><p>The MPU6050 accelerometer estimates level from gravity. Translational acceleration can disturb that estimate.</p></article>
+   <article><h3>03 · Torque</h3><p>SG90 servos apply opposing torque. The simulated actuators have finite speed and travel.</p></article>
+   <article><h3>04 · Feedback control</h3><p class="formula">Angle = 0.98 × (Angle + Gyro × dt) + 0.02 × Accel</p><p>Blending the two estimates reduces noise and drift. Residual motion remains during fast maneuvers.</p></article>
+  </section>
+  <section id="video" class="labpanel" hidden>
+   <h3>Physical prototype demo</h3><p class="small">Choose or drop a local MP4 or WebM. Files stay on your device.</p>
+   <input type="file" id="file" accept=".mp4,.webm,video/mp4,video/webm" hidden>
+   <button id="drop" class="drop">Drop video here or select file</button><video id="player" controls playsinline hidden></video>
+   <form id="videoForm"><input id="videoUrl" type="url" placeholder="Direct video URL" aria-label="Direct video URL" required><button class="button">Load</button></form><p class="small" id="videoMsg" role="status"></p>
+  </section>
+ </aside>
+ <div class="flightdeck">
+  <div class="stickcard glass"><div class="eyebrow">Throttle / Yaw</div><div id="leftStick" class="stick" role="group" aria-label="Throttle and yaw joystick"><div class="axisX"></div><div class="axisY"></div><div class="knob"></div></div><div class="small sticklabel">↑ Altitude · ↔ Yaw</div></div>
+  <div class="telemetry glass"><div class="telehead"><span class="eyebrow">Flight telemetry</span><span class="live"><i></i>LIVE</span></div>
+   <div class="readouts"><div><strong id="agl">—</strong><small>AGL / m</small></div><div><strong id="speed">0.0</strong><small>Speed / m/s</small></div><div><strong id="heading">000°</strong><small>Heading</small></div></div>
+   <div class="attitude" id="attitude">Roll 0.0° · Pitch 0.0°</div><div class="servo" id="servo">Roll 0.0° · Pitch 0.0°</div>
+  </div>
+  <div class="stickcard glass"><div class="eyebrow">Pitch / Roll</div><div id="rightStick" class="stick" role="group" aria-label="Pitch and roll joystick"><div class="axisX"></div><div class="axisY"></div><div class="knob"></div></div><div class="small sticklabel">↑ Move · ↔ Strafe</div></div>
+ </div>
+ <dialog id="mapSettings"><form id="settingsForm"><div class="labhead"><div><div class="eyebrow">Map provider</div><h2>Map settings</h2></div><button type="button" class="button" id="closeSettings" aria-label="Close map settings">×</button></div>
+  <label for="mapKey">Google Maps API key</label><input id="mapKey" type="password" autocomplete="off" placeholder="Paste API key">
+  <p class="small">Enable Map Tiles API and Geocoding API for your key. The key is used for Google requests and kept in memory for this session.</p>
+  <p class="small" id="mapProviderStatus" role="status">Free satellite terrain</p><label for="provider">Map source</label><select id="provider"><option value="auto">Automatic</option><option value="free">Free satellite terrain</option></select>
+  <div class="settingsActions"><button class="button" type="button" id="clearKey">Clear key</button><button class="button" type="submit">Apply settings</button></div>
+ </form></dialog><div id="googleCredits" class="googleCredits" hidden><img src="/google-maps-attribution.svg" alt="Google Maps"><span id="googleAttribution"></span></div>
+ <footer class="credits">Imagery © Esri, Maxar, Earthstar Geographics &amp; GIS User Community · Elevation: Mapzen / AWS · Buildings © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a></footer>
+ <div id="fatal" class="fatal" hidden></div>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body></html>
