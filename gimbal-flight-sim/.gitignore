@@ -6,3 +6,16 @@ dist/
 !.env.example
 .DS_Store
 *.log
+
+# Local recordings and working files
+*.mp4
+*.webm
+*.mov
+*.avi
+*.mkv
+debug/
+tmp/
+temp/
+*.tmp
+*.bak
+*.trace
